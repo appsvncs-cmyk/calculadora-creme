@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Creme · Calculadora de Extração</title>
+<meta name="description" content="Calcula quantos litros de creme retirar para padronizar a gordura do leite.">
+<meta name="theme-color" content="#f4ece0">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Creme">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root{
+    /* Paleta neutra: sálvia #C0C3A2 · creme #F4ECE0 · pêssego #DBB8A0 · musgo #6A7662 · menta #E1EBE3 */
+    --bg:#f4ece0; --card:#fffcf7; --text:#2e332b; --text2:#2e332b99; --text3:#2e332b4d;
+    --sep:#6a766233; --accent:#5f6b57; --accent-soft:#c0c3a273; --on-accent:#fffcf7;
+    --red:#b4513c; --orange:#a8693f; --green:#8e9a72;
+    --fill:#e1ebe3; --fill2:#dbb8a04d; --shadow:0 1px 2px #6a766214, 0 10px 30px #6a76621f;
+    --radius:14px;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text)}
+  body{
+    min-height:100vh;
+    padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .rounded{font-family:ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif}
+
+  header{padding:14px 4px 6px}
+  .eyebrow{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:4px 0 0}
+  .sub{font-size:15px;color:var(--text2);margin-top:4px}
+
+  /* Resultado principal */
+  .hero{
+    margin-top:18px;background:var(--card);border-radius:22px;padding:20px 20px 16px;box-shadow:var(--shadow);
+    position:relative;overflow:hidden;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:-40% -30% auto auto;width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(closest-side, var(--accent-soft), transparent);pointer-events:none;
+  }
+  .hero-label{font-size:15px;font-weight:600;color:var(--text2)}
+  .hero-value{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+  .big{font-size:64px;font-weight:700;letter-spacing:-.035em;line-height:1.05;color:var(--accent);font-variant-numeric:tabular-nums;transition:color .2s}
+  .unit{font-size:26px;font-weight:600;color:var(--accent);opacity:.75}
+  .stats{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
+  .stat{background:var(--fill);}
+  .stat + .stat{background:var(--fill2);}
+  .stat{border-radius:12px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--text2)}
+  .alert{display:none;margin-top:14px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.35}
+  .alert.show{display:flex;gap:8px}
+  .alert.err{background:color-mix(in srgb,var(--red) 14%, transparent);color:var(--red)}
+  .alert.warn{background:color-mix(in srgb,var(--orange) 16%, transparent);color:var(--orange)}
+  .hero.invalid .big,.hero.invalid .unit{color:var(--text3)}
+
+  /* Listas agrupadas estilo Ajustes */
+  .section-title{font-size:13px;color:var(--text2);text-transform:uppercase;letter-spacing:.02em;margin:26px 16px 7px}
+  .group{background:var(--card);border-radius:var(--radius);overflow:hidden}
+  .row{display:flex;align-items:center;min-height:50px;padding:0 16px;position:relative;gap:12px}
+  .row + .row::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+  .row label,.row .lbl{flex:1;font-size:17px}
+  .field{display:flex;align-items:baseline;gap:4px}
+  .field input{
+    width:110px;border:0;background:transparent;color:var(--text);text-align:right;
+    font:inherit;font-size:17px;font-variant-numeric:tabular-nums;padding:13px 0;outline:none;
+  }
+  .field input:focus{color:var(--accent)}
+  .field input:disabled{color:var(--text2)}
+  .field .u{font-size:17px;color:var(--text2);min-width:16px}
+  .row.bad .field input{color:var(--red)}
+  .computed{font-size:17px;color:var(--text2);font-variant-numeric:tabular-nums}
+  .footnote{font-size:13px;color:var(--text2);margin:7px 16px 0;line-height:1.35}
+
+  /* Caixa de seleção (um ou outro) */
+  .pick{position:relative;flex:none;width:26px;height:26px;margin-right:2px;cursor:pointer}
+  .pick input{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--text3);background:var(--card);cursor:pointer;transition:background .2s,border-color .2s}
+  .pick input:checked{background:var(--accent);border-color:var(--accent)}
+  .pick input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .pick i{position:absolute;left:9px;top:4px;width:8px;height:14px;border:solid var(--on-accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0);transition:transform .2s cubic-bezier(.3,.7,.4,1);pointer-events:none}
+  .pick input:checked + i{transform:rotate(45deg) scale(1)}
+  .row.calc-row label{color:var(--text2)}
+  .row label{white-space:nowrap}
+  .tag{display:block;font-size:12px;line-height:1.2;color:var(--text2);margin-top:1px}
+  #rowPeso,#rowGc{min-height:56px}
+  #rowPeso .field input,#rowGc .field input{width:90px}
+
+  /* Botão */
+  .btn{
+    display:block;width:100%;margin-top:26px;border:0;border-radius:14px;padding:16px;
+    background:var(--accent);color:var(--on-accent);font:inherit;font-size:17px;font-weight:600;cursor:pointer;
+    transition:transform .12s, opacity .12s;
+  }
+  .btn:active{transform:scale(.98);opacity:.85}
+  .btn.ghost{background:transparent;color:var(--accent);margin-top:6px;padding:12px;font-weight:500}
+
+  details{background:var(--card);border-radius:var(--radius);margin-top:26px;overflow:hidden}
+  summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"›";font-size:22px;color:var(--text3);transition:transform .2s}
+  details[open] summary::after{transform:rotate(90deg)}
+  .how{padding:0 16px 16px;font-size:15px;line-height:1.5;color:var(--text2)}
+  .how code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;background:var(--fill);padding:2px 6px;border-radius:6px;color:var(--text)}
+
+  footer{text-align:center;font-size:12px;color:var(--text2);margin-top:22px;line-height:1.6}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--text3);margin-right:5px;vertical-align:1px}
+  .dot.on{background:var(--green)}
+  .pop{animation:pop .35s cubic-bezier(.3,.7,.4,1)}
+  @keyframes pop{0%{transform:scale(.96);opacity:.6}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Padronização</div>
+    <h1>Extração de Creme</h1>
+    <div class="sub">Quanto creme retirar para chegar à gordura desejada.</div>
+  </header>
+
+  <section class="hero" id="hero" aria-live="polite">
+    <div class="hero-label">Creme a retirar</div>
+    <div class="hero-value"><span class="big rounded" id="rL">—</span><span class="unit rounded">L</span></div>
+    <div class="stats">
+      <div class="stat"><b class="rounded" id="rKg">—</b><span>peso do creme</span></div>
+    </div>
+    <div class="alert err" id="err"><span>⚠︎</span><span id="errMsg"></span></div>
+  </section>
+
+  <div class="section-title">Leite</div>
+  <div class="group">
+    <div class="row" data-for="prod"><label for="prod">Produção desejada</label>
+      <div class="field"><input id="prod" inputmode="decimal" autocomplete="off" enterkeyhint="next"><span class="u">L</span></div></div>
+    <div class="row" data-for="gb"><label for="gb">Gordura do balão</label>
+      <div class="field"><input id="gb" inputmode="decimal" autocomplete="off" enterkeyhint="next"><span class="u">%</span></div></div>
+    <div class="row" data-for="gd"><label for="gd">Gordura desejada</label>
+      <div class="field"><input id="gd" inputmode="decimal" autocomplete="off" enterkeyhint="next"><span class="u">%</span></div></div>
+  </div>
+  <div class="footnote">Produção é o volume final de leite padronizado que você precisa.</div>
+
+  <div class="section-title">Creme</div>
+  <div class="group">
+    <div class="row" data-for="peso" id="rowPeso">
+      <span class="pick"><input type="checkbox" id="usePeso" aria-label="Informar o peso de 1 L"><i></i></span>
+      <label for="peso">Peso de 1 L<span class="tag" id="tagPeso">calculado</span></label>
+      <div class="field"><input id="peso" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="u">g</span></div></div>
+    <div class="row" data-for="gc" id="rowGc">
+      <span class="pick"><input type="checkbox" id="useGc" aria-label="Informar a gordura do creme"><i></i></span>
+      <label for="gc">Gordura do creme<span class="tag" id="tagGc">calculada</span></label>
+      <div class="field"><input id="gc" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="u">%</span></div></div>
+  </div>
+  <div class="footnote" id="gcNote"></div>
+
+  <button class="btn" id="calc">Calcular retirada</button>
+
+  <details>
+    <summary>Como é calculado</summary>
+    <div class="how">
+      <p><b>Gordura do creme pelo peso de 1 L:</b><br>
+        Parâmetros medidos: <b>804 g = 64%</b> · <b>826 g = 59%</b> · <b>852 g = 57%</b><br>
+        até 826 g: <code>64% − (peso − 804) × 5/22</code><br>
+        acima de 826 g: <code>59% − (peso − 826) × 2/26</code><br>
+        Arredondada para o % inteiro mais próximo (de 0,5 para cima sobe, abaixo desce).</p>
+      <p><b>Peso de 1 L pela gordura do creme:</b> a mesma conta ao contrário.<br>
+        Ex.: 57% → <b>852 g</b></p>
+      <p><b>Creme a retirar:</b><br>
+        <code>Produção × (G. balão − G. desejada) ÷ (G. creme − G. balão)</code></p>
+      <p><b>Peso do creme:</b> <code>Creme (L) × Peso de 1 L</code></p>
+      <p>Fora de 804–852 g a conta segue a mesma reta do trecho mais próximo. O resultado é uma estimativa: confirme a gordura com o butirômetro.</p>
+    </div>
+  </details>
+
+  <footer>
+    <div><span class="dot" id="offDot"></span><span id="offTxt">Preparando uso offline…</span></div>
+    <div>Calculadora de Creme · v1.6</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var REF = {prod:"5400", gb:"3,41", gd:"2,80", peso:"852", gc:"57,0", modo:"peso"};
+  var KEY = "creme-calc-v3";
+  var $ = function(id){ return document.getElementById(id); };
+  var ids = ["prod","gb","gd","peso","gc"];
+  var fmt = function(n, d){ return n.toLocaleString("pt-BR",{minimumFractionDigits:d, maximumFractionDigits:d}); };
+
+  function num(v){
+    if (v == null) return NaN;
+    v = String(v).trim().replace(/\s/g,"");
+    if (!v) return NaN;
+    if (v.indexOf(",") > -1) v = v.replace(/\./g,"").replace(",", ".");
+    return Number(v);
+  }
+  // Parâmetros medidos: 804 g = 64% · 826 g = 59% · 852 g = 57%
+  // Entre os pontos a gordura varia em linha reta; o resultado é arredondado
+  // para o % inteiro mais próximo (de 0,5 para cima sobe, abaixo desce).
+  function gorduraPeloPeso(p){
+    if (p < 10) p = p * 1000; // aceita kg (0,852) ou g (852)
+    var g = (p <= 826) ? 0.64 - (p - 804) * (0.05/22) : 0.59 - (p - 826) * (0.02/26);
+    return Math.round(Math.round(g * 1e9) / 1e7) / 100;
+  }
+  // Peso de 1 L (g) a partir da gordura do creme (fração) — conta inversa
+  function pesoPelaGordura(g){
+    return (g >= 0.59) ? 804 + (0.64 - g) * (22/0.05) : 826 + (0.59 - g) * (26/0.02);
+  }
+  var modo = "peso";
+  function setModo(m){
+    modo = m;
+    $("usePeso").checked = (m === "peso");
+    $("useGc").checked = (m === "gc");
+    $("peso").disabled = (m !== "peso");
+    $("gc").disabled = (m !== "gc");
+    $("rowPeso").classList.toggle("calc-row", m !== "peso");
+    $("rowGc").classList.toggle("calc-row", m !== "gc");
+    $("tagPeso").style.display = (m === "peso") ? "none" : "";
+    $("tagGc").style.display = (m === "gc") ? "none" : "";
+    $("gcNote").textContent = (m === "peso")
+      ? "Marcado: peso de 1 L. A gordura do creme é calculada pelo peso."
+      : "Marcado: gordura do creme. O peso de 1 L é calculado pela gordura.";
+  }
+
+  function load(){
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+    s = s || REF;
+    ids.forEach(function(k){ $(k).value = s[k] != null ? s[k] : REF[k]; });
+    setModo(s.modo === "gc" ? "gc" : "peso");
+  }
+  function save(){
+    var s = {modo: modo};
+    ids.forEach(function(k){ s[k] = $(k).value; });
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){}
+  }
+
+  function markBad(list){
+    document.querySelectorAll(".row[data-for]").forEach(function(r){
+      r.classList.toggle("bad", list.indexOf(r.getAttribute("data-for")) > -1);
+    });
+  }
+
+  function show(id, msg){
+    $(id).classList.toggle("show", !!msg);
+    $(id + "Msg").textContent = msg || "";
+  }
+
+  function calc(animate){
+
+    var P = num($("prod").value), gb = num($("gb").value)/100, gd = num($("gd").value)/100, peso = num($("peso").value);
+    var gc, errs = [], bad = [], warn = "";
+
+    if (!(P > 0)) { errs.push("Informe uma produção maior que zero."); bad.push("prod"); }
+    if (!(gb > 0 && gb < 1)) { errs.push("Gordura do balão inválida."); bad.push("gb"); }
+    if (!(gd >= 0 && gd < 1)) { errs.push("Gordura desejada inválida."); bad.push("gd"); }
+    if (modo === "gc") {
+      gc = num($("gc").value)/100;
+      if (!(gc > 0 && gc < 1)) { errs.push("Gordura do creme inválida."); bad.push("gc"); $("peso").value = "—"; peso = NaN; }
+      else { peso = pesoPelaGordura(gc); $("peso").value = fmt(peso, 1); }
+    } else {
+      if (peso > 0 && peso < 10) peso = peso * 1000; // aceita kg
+      if (!(peso > 0)) { errs.push("Informe o peso de 1 L de creme."); bad.push("peso"); $("gc").value = "—"; }
+      else {
+        gc = gorduraPeloPeso(peso);
+        $("gc").value = (gc > 0 && gc < 1) ? fmt(gc*100, 1) : "—";
+        if (!(gc > 0 && gc < 1)) { errs.push("Peso de 1 L fora da faixa possível."); bad.push("peso"); }
+      }
+    }
+
+    if (!errs.length && gd >= gb) { errs.push("A gordura desejada precisa ser menor que a do balão. Corrija os dados."); bad.push("gd","gb"); }
+    if (!errs.length && gc <= gb) { errs.push("A gordura do creme precisa ser maior que a do balão."); bad.push("gc","peso"); }
+
+    markBad(bad);
+    show("err", errs[0] || "");
+    $("hero").classList.toggle("invalid", errs.length > 0);
+
+    if (errs.length) {
+      $("rL").textContent = "—"; $("rKg").textContent = "—";
+    } else {
+      var X = P * (gb - gd) / (gc - gb);
+      $("rL").textContent = fmt(X, 2);
+      $("rKg").textContent = fmt(X * peso / 1000, 1) + " kg";
+    }
+    if (animate) { var h = $("hero"); h.classList.remove("pop"); void h.offsetWidth; h.classList.add("pop"); }
+    save();
+  }
+
+  load();
+  calc(false);
+  ids.forEach(function(k){ $(k).addEventListener("input", function(){ calc(false); }); });
+  // Caixas de seleção: uma ou outra. Marcar uma desmarca a outra.
+  $("usePeso").addEventListener("change", function(){ setModo("peso"); calc(true); $("peso").focus(); });
+  $("useGc").addEventListener("change", function(){ setModo("gc"); calc(true); $("gc").focus(); });
+  $("calc").addEventListener("click", function(){
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    calc(true);
+    if (navigator.vibrate) navigator.vibrate(10);
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+  // Enter avança para o próximo campo
+  ids.forEach(function(k, i){
+    $(k).addEventListener("keydown", function(e){
+      if (e.key === "Enter") { e.preventDefault(); var n = ids[i+1]; if (n && !$(n).disabled) $(n).focus(); else $("calc").click(); }
+    });
+  });
+
+  // Offline
+  function setOffline(ok, txt){ $("offDot").classList.toggle("on", ok); $("offTxt").textContent = txt; }
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    navigator.serviceWorker.register("sw.js").then(function(){
+      return navigator.serviceWorker.ready;
+    }).then(function(){ setOffline(true, "Disponível offline"); })
+      .catch(function(){ setOffline(false, "Modo offline indisponível"); });
+  } else {
+    setOffline(false, "Offline ativa quando publicado no GitHub Pages");
+  }
+})();
+</script>
+</body>
+</html>
